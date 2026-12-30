@@ -126,6 +126,7 @@ class Transcoder:  # pylint: disable=too-many-instance-attributes,too-many-posit
                 if self.transcoded_count == self.sampling_count:
                     break
 
+        self.output_manager.wait_for_completion()
         self.print_summary()
 
     def transcode_message(self, raw):

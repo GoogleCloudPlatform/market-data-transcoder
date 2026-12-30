@@ -37,6 +37,7 @@ from google.pubsub_v1.types import Schema
 
 from transcoder.message import DatacastField, DatacastSchema
 from transcoder.output import OutputManager
+from transcoder.output.avro.BaseAvroOutputManager import create_avro_schema
 from transcoder.output.exception import OutputNotAvailableError, PubSubTopicSchemaOutOfSyncError
 from transcoder.output.google_cloud.Constants import GOOGLE_PACKAGED_SOLUTION_LABEL_DICT, GOOGLE_PACKAGED_SOLUTION_KEY, \
     GOOGLE_PACKAGED_SOLUTION_VALUE
@@ -112,7 +113,7 @@ class PubSubOutputManager(OutputManager):
         schema_path = self.schema_client.schema_path(self.project_id, schema.name)
 
         _fields = self._get_field_list(schema.fields)
-        avsc_schema = {'type': 'record', 'namespace': 'sbeMessage', 'name': schema.name, 'fields': _fields}
+        avsc_schema = create_avro_schema(schema.name, _fields)
         self.avro_schemas[schema.name] = avsc_schema
 
         if self.create_schema_enforcing_topics is True:
