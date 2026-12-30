@@ -49,8 +49,8 @@ def main():
     source_options_group.add_argument('--source_file', type=str, help='Path to the source file')
     source_options_group.add_argument('--source_file_encoding', type=str, default='utf-8', help='The source file '
                                                                                                 'character encoding')
-    source_options_group.add_argument('--source_file_format_type', required=True, choices=all_source_identifiers(),
-                                      help='The source file format')
+    source_options_group.add_argument('--source_file_format_type', choices=all_source_identifiers(),
+                                      help='The source file format (required unless --create_schemas_only is set)')
 
     base64_group = source_options_group.add_mutually_exclusive_group()
     base64_group.add_argument('--base64', action='store_true',
@@ -143,6 +143,13 @@ def main():
     arg_parser.add_argument('-v', '--version', action='version', version=f'Datacast Transcoder {__version__}')
 
     args = arg_parser.parse_args()
+    if args.create_schemas_only:
+        if not args.factory or not args.schema_file:
+            arg_parser.error('--create_schemas_only requires --factory and --schema_file')
+        if args.frame_only or args.lazy_create_resources:
+            arg_parser.error('--create_schemas_only cannot be used with --frame_only or --lazy_create_resources')
+    elif args.source_file_format_type is None:
+        arg_parser.error('the following arguments are required: --source_file_format_type')
 
     logging.basicConfig(level=args.log.upper())
     logging.debug(args)

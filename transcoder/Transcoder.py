@@ -79,7 +79,7 @@ class Transcoder:  # pylint: disable=too-many-instance-attributes,too-many-posit
         # TODO: think about this abstraction some more
         if self.output_manager.supports_data_writing() is False:
             self.create_schemas_only = True
-        else:
+        if self.create_schemas_only is False:
             self.source = get_message_source(source_file_path, source_file_encoding,
                                              source_file_format_type, source_file_endian,
                                              skip_bytes, skip_lines, message_skip_bytes,
@@ -113,6 +113,10 @@ class Transcoder:  # pylint: disable=too-many-instance-attributes,too-many-posit
         self.start_time = datetime.now()
         if self.frame_only is False:
             self.process_schemas()
+
+        if self.create_schemas_only:
+            self.print_summary()
+            return
 
         with self.source:
             for raw_msg in self.source.get_message_iterator():
@@ -265,8 +269,9 @@ class Transcoder:  # pylint: disable=too-many-instance-attributes,too-many-posit
 
             self.output_manager.enqueue_schema(schema)
 
-        # Only need to wait if lazy create is off, and you want to force creation before data is read
-        if self.lazy_create_resources is False:
+        if self.create_schemas_only:
+            self.output_manager.wait_for_completion()
+        elif self.lazy_create_resources is False:
             self.output_manager.wait_for_schema_creation()
 
     def handle_exception(self, raw_record, message, exception):
