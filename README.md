@@ -51,12 +51,19 @@ A message factory takes a message payload read from the input source, determines
 
 ### CLI usage
 
+To create schemas without reading messages, specify `--create_schemas_only`, `--factory` and `--schema_file`.
+You can omit both `--source_file` and `--source_file_format_type`.
+The `--frame_only` and `--lazy_create_resources` options require input messages and cannot be used in this mode.
+
+```sh
+txcode --create_schemas_only --factory fix --schema_file FIX42.xml --output_type jsonl
+```
+
 ```
 usage: txcode  [-h] [--factory {cme,itch,memx,fix}]
                [--schema_file SCHEMA_FILE] [--source_file SOURCE_FILE]
                [--source_file_encoding SOURCE_FILE_ENCODING]
-               --source_file_format_type
-               {pcap,length_delimited,line_delimited,cme_binary_packet}
+               [--source_file_format_type {pcap,length_delimited,line_delimited,cme_binary_packet}]
                [--base64 | --base64_urlsafe]
                [--fix_header_tags FIX_HEADER_TAGS]
                [--fix_separator FIX_SEPARATOR]
@@ -100,7 +107,8 @@ Input source arguments:
   --source_file_encoding SOURCE_FILE_ENCODING
                         The source file character encoding
   --source_file_format_type {pcap,length_delimited,line_delimited,cme_binary_packet}
-                        The source file format
+                        The source file format (required unless
+                        --create_schemas_only is set)
   --base64              Indicates if each individual message extracted from
                         the source is base 64 encoded
   --base64_urlsafe      Indicates if each individual message extracted from
