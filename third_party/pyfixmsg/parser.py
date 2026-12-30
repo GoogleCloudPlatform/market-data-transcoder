@@ -148,7 +148,7 @@ class FixParser(DatacastParser):
                 for key, value in item.items():
                     tag = msg.codec.spec.tags.by_tag(key)
                     if isinstance(value, RepeatingGroup):
-                        array.append(self.process_field(msg, value))
+                        record[tag.name] = self.process_field(msg, value)
                     else:
                         record[tag.name] = tag.cast_value_to_type(value, tag.type, False)
                 array.append(record)

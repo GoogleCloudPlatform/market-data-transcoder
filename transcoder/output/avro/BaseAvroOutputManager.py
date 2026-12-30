@@ -18,10 +18,37 @@
 #
 
 import json
+from collections import defaultdict
 
 from transcoder.message import DatacastField, DatacastSchema
 from transcoder.output import OutputManager
 from transcoder.output.exception import OutputFunctionNotDefinedError
+
+
+def create_avro_schema(name, fields):
+    """Disambiguate records used at multiple paths within a message."""
+    schema = {'type': 'record', 'namespace': 'sbeMessage', 'name': name, 'fields': fields}
+    records = defaultdict(list)
+
+    def collect_records(field_type, namespace):
+        if isinstance(field_type, list):
+            for branch in field_type:
+                collect_records(branch, namespace)
+        elif isinstance(field_type, dict):
+            if field_type['type'] == 'array':
+                collect_records(field_type['items'], namespace)
+            elif field_type['type'] == 'record':
+                records[field_type['name']].append((field_type, namespace))
+                for field in field_type['fields']:
+                    collect_records(field['type'], f"{namespace}.{field_type['name']}")
+
+    collect_records(schema, schema['namespace'])
+    # Pub/Sub compares the serialized schema, so leave unique names unchanged.
+    for occurrences in records.values():
+        if len(occurrences) > 1:
+            for record, namespace in occurrences:
+                record['namespace'] = namespace
+    return schema
 
 
 class BaseAvroOutputManager(OutputManager):
@@ -51,7 +78,7 @@ class BaseAvroOutputManager(OutputManager):
             self.writers[schema.name].close()
             del self.writers[schema.name]
 
-        schema_dict = {'type': 'record', 'namespace': 'sbeMessage', 'name': schema.name, 'fields': _fields}
+        schema_dict = create_avro_schema(schema.name, _fields)
         schema_json = json.dumps(schema_dict)
         self._save_schema(schema.name, schema_json)
         self.schemas[schema.name] = self._parse_schema(schema_dict)
